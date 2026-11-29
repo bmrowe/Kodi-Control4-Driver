@@ -34,6 +34,36 @@ function Notifications.create(context)
   end
 
 
+  local function playerStateForSpeed(speed)
+    if speed == 0 then return "Paused" end
+    if speed == 1 then return "Playing" end
+    return "Fast Forward/Rewind"
+  end
+
+  -- Player.OnPlay is the only event that sets the displayed state, and its
+  -- GetActivePlayers lookup can race playback startup (some builds send OnPlay
+  -- with playerid -1 before the video player is registered). Re-read the real
+  -- state from Kodi whenever we confirm a video player so the properties
+  -- can't stay stuck on "Stopped" for the whole movie.
+  local function syncVideoProperties(playerId)
+    if playerId == nil then return end
+
+    local paramsJson = string.format('{"playerid":%d,"properties":["speed"]}', playerId)
+    kodiRpc:sendRawParamsRequest("Player.GetProperties", paramsJson, function(result, err)
+      if err or type(result) ~= "table" or result.speed == nil then return end
+      if state.playbackType ~= "video" then return end
+      updateProperty("Player State", playerStateForSpeed(result.speed))
+    end)
+
+    kodiRpc:sendRequest("Player.GetItem", { playerid = playerId }, function(result, err)
+      if err or type(result) ~= "table" or type(result.item) ~= "table" then return end
+      if state.playbackType ~= "video" then return end
+      if result.item.type and result.item.type ~= "" then
+        updateProperty("Media Type", result.item.type)
+      end
+    end)
+  end
+
   local function refreshPlaybackState(afterFn)
     kodiRpc:sendRequest("Player.GetActivePlayers", {}, function(players, err)
       -- A timeout, cancel, or JSON-RPC error yields a nil result. Treating that
@@ -140,14 +170,31 @@ function Notifications.create(context)
 
   handlers["Player.OnAVStart"] = function(_)
     logDebug("Player.OnAVStart notification")
-    refreshPlaybackState(function(_)
+    refreshPlaybackState(function(pType)
+      if pType == "video" then
+        syncVideoProperties(state.playerId)
+      end
       avDetails:scheduleUpdate()
+    end)
+  end
+
+  -- Used on (re)connect: the driver may have missed every transition while
+  -- offline, so make the displayed properties match whatever Kodi says now.
+  local function resyncPlaybackState()
+    refreshPlaybackState(function(pType)
+      if pType == "video" then
+        syncVideoProperties(state.playerId)
+        avDetails:scheduleUpdate()
+      else
+        setStoppedProperties()
+      end
     end)
   end
 
   return {
     handlers = handlers,
     refreshPlaybackState = refreshPlaybackState,
+    resyncPlaybackState = resyncPlaybackState,
   }
 end
 

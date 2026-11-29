@@ -345,7 +345,7 @@ connectKodiWebSocket = function()
     logInfo("WebSocket connected")
     setWsStatus(true, false)
     state.reconnectTimerId = cancelTimer(state.reconnectTimerId)
-    notifications.refreshPlaybackState()
+    notifications.resyncPlaybackState()
   end)
 
   ws:SetOfflineFunction(function(_)

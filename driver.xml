@@ -5,8 +5,8 @@
   <name>Kodi IP Control</name>
   <model>Kodi v21+</model>
   <created>12/28/2024 12:00 PM</created>
-  <modified>08/06/2026 03:10 PM</modified>
-  <version>28</version>
+  <modified>11/28/2026 07:00 PM</modified>
+  <version>30</version>
   <control>lua_gen</control>
   <controlmethod>ip</controlmethod>
   <driver>DriverWorks</driver>

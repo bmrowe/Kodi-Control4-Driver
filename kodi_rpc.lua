@@ -192,6 +192,30 @@ function KodiRpc:sendInfoLabelsRequest(labels, callback)
   return true
 end
 
+-- Like sendRequest, but with the params already encoded as JSON. Needed for
+-- params containing arrays: C4:JsonEncode turns a Lua list into a JSON
+-- object ({"1":"speed"}), which Kodi rejects with "Invalid params".
+function KodiRpc:sendRawParamsRequest(method, paramsJson, callback)
+  if not self:isConnected() then
+    self.logDebug("Cannot send " .. method .. " - WebSocket not connected")
+    self:_failTransport("not_connected")
+    return false
+  end
+
+  local requestId = self:_allocateRequestId()
+  self:_registerCallback(requestId, method, callback)
+
+  local json = string.format('{"jsonrpc":"2.0","id":%d,"method":"%s","params":%s}', requestId, method, paramsJson)
+  self.logDebug("Sending: " .. method .. " (id=" .. requestId .. ")")
+
+  if not self:_safeSend(json, method) then
+    self:_abortCallback(requestId, "send_failed")
+    return false
+  end
+
+  return true
+end
+
 function KodiRpc:executeAction(actionName)
   return self:sendRequest("Input.ExecuteAction", { action = actionName })
 end
