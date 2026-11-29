@@ -11,6 +11,8 @@ local PROGRAM_ACTION_MAP = {
 }
 local PM4K_PLUGIN_URL = "plugin://script.plexmod/"
 local DIRECTIONAL_REPEAT_INTERVAL_MS = 200
+-- Control4 can deliver ON twice within a second (room on + source select).
+local PM4K_LAUNCH_DEBOUNCE_SECONDS = 10
 
 function Commands.createHandlers(context)
   local state = assert(context.state, "state is required")
@@ -21,6 +23,7 @@ function Commands.createHandlers(context)
   local setTimer = assert(context.setTimer, "setTimer is required")
   local cancelTimer = assert(context.cancelTimer, "cancelTimer is required")
   local logInfo = context.logInfo or function(_) end
+  local now = context.now or os.time
 
   local function executeProgramButton(propertyName)
     if not Properties then return end
@@ -152,12 +155,54 @@ function Commands.createHandlers(context)
     end
   end
 
+  -- Launching PM4K while it is already running makes it "restore" itself with
+  -- ReplaceWindow(<its last window>), with no check for playback. Mid-movie
+  -- that window is PM4K's player window under the fullscreen video, so the
+  -- restore stops playback and corrupts Kodi's window history; the next stop
+  -- then falls back to Kodi's Home screen with PM4K's windows gone. So only
+  -- launch when nothing is playing and PM4K is not already on screen.
+  local lastPm4kLaunchAt = nil
+
+  local function launchPm4kIfIdle()
+    local t = now()
+    if lastPm4kLaunchAt and (t - lastPm4kLaunchAt) < PM4K_LAUNCH_DEBOUNCE_SECONDS then
+      logInfo("ON: PM4K launch already requested " .. tostring(t - lastPm4kLaunchAt) .. "s ago; skipping")
+      return
+    end
+    lastPm4kLaunchAt = t
+
+    kodiRpc:sendRequest("Player.GetActivePlayers", {}, function(players, err)
+      if err then
+        logInfo("ON: could not check Kodi state (" .. tostring(err) .. "); not launching PM4K")
+        return
+      end
+      if type(players) == "table" and #players > 0 then
+        logInfo("ON: playback active; not launching PM4K")
+        return
+      end
+
+      kodiRpc:sendInfoLabelsRequest({ "Window.Property(xmlfile)" }, function(labels, labelsErr)
+        if labelsErr then
+          logInfo("ON: could not read current window (" .. tostring(labelsErr) .. "); not launching PM4K")
+          return
+        end
+        local xmlfile = type(labels) == "table" and labels["Window.Property(xmlfile)"] or ""
+        if type(xmlfile) == "string" and xmlfile:find("script.plexmod", 1, true) then
+          logInfo("ON: PM4K already on screen; not launching it again")
+          return
+        end
+        logInfo("ON: launching PM4K")
+        kodiRpc:sendRequest("Player.Open", { item = { file = PM4K_PLUGIN_URL } })
+      end)
+    end)
+  end
+
   handlers.ON = function()
     if autoRoom.isOnEnabled() then
       autoRoom.sendOn()
     end
     if Properties and Properties["Startup Action on ON"] == "Launch PM4K (script.plexmod)" then
-      kodiRpc:sendRequest("Player.Open", { item = { file = PM4K_PLUGIN_URL } })
+      launchPm4kIfIdle()
     else
       kodiRpc:sendInput("Home")
     end
