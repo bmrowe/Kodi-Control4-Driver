@@ -1,0 +1,264 @@
+<devicedata>
+  <copyright>Copyright 2024 Bryan Rowe. All rights reserved.</copyright>
+  <creator>Bryan Rowe</creator>
+  <manufacturer>Bryan Rowe</manufacturer>
+  <name>Kodi IP Control</name>
+  <model>Kodi v21+</model>
+  <created>12/28/2024 12:00 PM</created>
+  <modified/>
+  <version/>
+  <control>lua_gen</control>
+  <controlmethod>ip</controlmethod>
+  <driver>DriverWorks</driver>
+  <minimum_os_version>3.3.0</minimum_os_version>
+  <small image_source="c4z">icons/device_sm.png</small>
+  <large image_source="c4z">icons/device_lg.png</large>
+
+  <categories>
+    <category>Audio/Video</category>
+  </categories>
+
+  <proxies>
+    <proxy>media_player</proxy>
+  </proxies>
+
+  <connections>
+    <connection>
+      <id>5001</id>
+      <type>2</type>
+      <connectionname>Media Player</connectionname>
+      <consumer>False</consumer>
+      <linelevel>False</linelevel>
+      <classes>
+        <class>
+          <classname>MEDIA_PLAYER</classname>
+        </class>
+      </classes>
+    </connection>
+
+    <connection>
+      <id>2000</id>
+      <type>5</type>
+      <connectionname>HDMI</connectionname>
+      <consumer>False</consumer>
+      <linelevel>True</linelevel>
+      <classes>
+        <class>
+          <classname>HDMI</classname>
+        </class>
+      </classes>
+    </connection>
+  </connections>
+
+  <config>
+    <script file="driver.lua" jit="1"/>
+    <documentation file="www/documentation/index.html"/>
+
+    <!-- Driver Actions (Composer programming) -->
+    <actions>
+      <action>
+        <name>Reconnect WebSocket</name>
+        <command>ACTION_ReconnectWebSocket</command>
+      </action>
+      <action>
+        <name>Disconnect WebSocket</name>
+        <command>ACTION_DisconnectWebSocket</command>
+      </action>
+    </actions>
+
+    <properties>
+      <property>
+        <name>Driver Status</name>
+        <type>STRING</type>
+        <default/>
+        <readonly>true</readonly>
+      </property>
+      <property>
+        <name>Driver Version</name>
+        <type>STRING</type>
+        <default/>
+        <readonly>true</readonly>
+      </property>
+      <property>
+        <name>Log Mode</name>
+        <type>LIST</type>
+        <default>Off</default>
+        <items>
+          <item>Off</item>
+          <item>Print</item>
+          <item>Log</item>
+          <item>Print and Log</item>
+        </items>
+      </property>
+      <property>
+        <name>Log Level</name>
+        <type>LIST</type>
+        <default>3 - Info</default>
+        <items>
+          <item>0 - Fatal</item>
+          <item>1 - Error</item>
+          <item>2 - Warning</item>
+          <item>3 - Info</item>
+          <item>4 - Debug</item>
+          <item>5 - Trace</item>
+          <item>6 - Ultra</item>
+        </items>
+      </property>
+
+      <property>
+        <name>IP Address</name>
+        <type>STRING</type>
+        <default></default>
+      </property>
+
+      <property>
+        <name>Playback Directionals</name>
+        <type>LIST</type>
+        <readonly>false</readonly>
+        <default>PM4K</default>
+        <items>
+          <item>PM4K</item>
+          <item>Kodi</item>
+        </items>
+      </property>
+
+      <property>
+        <name>Startup Action on ON</name>
+        <type>LIST</type>
+        <readonly>false</readonly>
+        <default>Kodi Home</default>
+        <items>
+          <item>Kodi Home</item>
+          <item>Launch PM4K (script.plexmod)</item>
+        </items>
+      </property>
+
+      <property>
+        <name>Skip Interval (seconds)</name>
+        <type>RANGED_INTEGER</type>
+        <minimum>5</minimum>
+        <maximum>600</maximum>
+        <default>30</default>
+      </property>
+
+      <property>
+        <name>Program A Button (Red)</name>
+        <type>LIST</type>
+        <default>No Operation</default>
+        <items>
+          <item>No Operation</item>
+          <item>Show Codec Info</item>
+          <item>Show OSD</item>
+          <item>Show Player Process Info</item>
+          <item>Toggle Subtitles</item>
+          <item>Next Subtitle</item>
+          <item>Next Audio Track</item>
+          <item>Screenshot</item>
+        </items>
+      </property>
+
+      <property>
+        <name>Program B Button (Green)</name>
+        <type>LIST</type>
+        <default>No Operation</default>
+        <items>
+          <item>No Operation</item>
+          <item>Show Codec Info</item>
+          <item>Show OSD</item>
+          <item>Show Player Process Info</item>
+          <item>Toggle Subtitles</item>
+          <item>Next Subtitle</item>
+          <item>Next Audio Track</item>
+          <item>Screenshot</item>
+        </items>
+      </property>
+
+      <property>
+        <name>Program C Button (Yellow)</name>
+        <type>LIST</type>
+        <default>No Operation</default>
+        <items>
+          <item>No Operation</item>
+          <item>Show Codec Info</item>
+          <item>Show OSD</item>
+          <item>Show Player Process Info</item>
+          <item>Toggle Subtitles</item>
+          <item>Next Subtitle</item>
+          <item>Next Audio Track</item>
+          <item>Screenshot</item>
+        </items>
+      </property>
+
+      <property>
+        <name>Program D Button (Blue)</name>
+        <type>LIST</type>
+        <default>No Operation</default>
+        <items>
+          <item>No Operation</item>
+          <item>Show Codec Info</item>
+          <item>Show OSD</item>
+          <item>Show Player Process Info</item>
+          <item>Toggle Subtitles</item>
+          <item>Next Subtitle</item>
+          <item>Next Audio Track</item>
+          <item>Screenshot</item>
+        </items>
+      </property>
+
+      <property>
+        <name>Auto Room On</name>
+        <type>LIST</type>
+        <default>OFF</default>
+        <items>
+          <item>OFF</item>
+          <item>ON</item>
+        </items>
+      </property>
+
+      <property>
+        <name>Auto Room Off</name>
+        <type>LIST</type>
+        <default>OFF</default>
+        <items>
+          <item>OFF</item>
+          <item>ON</item>
+        </items>
+      </property>
+
+      <property>
+        <name>WebSocket Status</name>
+        <type>STRING</type>
+        <readonly>true</readonly>
+        <default>Disconnected</default>
+      </property>
+
+      <property>
+        <name>Player State</name>
+        <type>STRING</type>
+        <readonly>true</readonly>
+        <default>Stopped</default>
+      </property>
+
+      <property>
+        <name>Media Type</name>
+        <type>STRING</type>
+        <readonly>true</readonly>
+        <default>-</default>
+      </property>
+
+      <property>
+        <name>Video Details</name>
+        <type>STRING</type>
+        <readonly>true</readonly>
+        <default>N/A</default>
+      </property>
+
+      <property>
+        <name>Audio Details</name>
+        <type>STRING</type>
+        <readonly>true</readonly>
+        <default>N/A</default>
+      </property>
+    </properties>
+  </config>
+</devicedata>

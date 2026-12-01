@@ -1,10 +1,18 @@
+/dist
+/build
+/.venv
+/.lua
+**/http-client.private.env.json
+
+# Build secrets; .env.default (committed) lists the names, tools/preprocess.py reads them
+/.env
+
+# Python bytecode
+__pycache__/
+*.pyc
+
+# Local planning and working notes, never committed
+plans/
+
 # macOS Finder metadata
 .DS_Store
-**/.DS_Store
-
-# Built driver package artifacts
-*.c4z
-dist/
-
-# Squished driver output
-driver.lua.squished

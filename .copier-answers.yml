@@ -1,0 +1,17 @@
+# Changes here will be overwritten by Copier; NEVER EDIT MANUALLY
+_commit: v0.9.126
+_src_path: gh:finitelabs/control4-driver-template
+cloud_diagnostics: false
+dc_pid: 0
+embedded_drivers: ''
+extra_build_secrets: ''
+extra_required_checks: ''
+github_org: bmrowe
+icon_style: shaped
+primary_color: '#109EFF'
+project_description: 'Kodi IP Control driver for Control4: JSON-RPC over WebSocket'
+project_name: control4-kodi
+readme_driver_slug: KodiSimpleControl
+repo_visibility: private
+stale_issues: false
+vendor_modules: ''

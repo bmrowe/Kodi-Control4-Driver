@@ -1,0 +1,31 @@
+# Project-specific targets (see the end of Makefile).
+
+# Only open-source (oss) builds; this project never ships a DriverCentral build.
+# The template builds both, but this file is read last and copier update never
+# touches it, so the override survives template updates.
+DISTRIBUTIONS := oss
+
+# make docs always renders the DriverCentral listing from build/drivercentral,
+# which no longer exists. Turn it off. Make warns that this overrides the
+# template's recipe; that is expected.
+docs-drivercentral: ;
+
+# Copy the built drivers to the Windows test VM's Desktop\Control4 folder, where
+# Composer adds them from, over the `windows` SSH alias. Every local build does
+# this at the end. If the VM is off it warns and carries on, so it never fails a
+# build. CI skips it.
+VM_HOST ?= windows
+VM_DIR  ?= C:/Users/Bryan/OneDrive/Desktop/Control4/
+
+.PHONY: deploy-vm
+deploy-vm: ## Copy dist/oss/c4z/*.c4z to the Windows test VM (skips if it is off)
+	@if ssh -o ConnectTimeout=3 -o BatchMode=yes $(VM_HOST) exit 2>/dev/null; then \
+		scp -q dist/oss/c4z/*.c4z $(VM_HOST):'$(VM_DIR)' && \
+		echo "Copied $$(ls dist/oss/c4z/*.c4z | xargs -n1 basename | tr '\n' ' ')to $(VM_HOST):$(VM_DIR)"; \
+	else \
+		echo "warning: $(VM_HOST) unreachable, drivers not copied to the VM"; \
+	fi
+
+ifndef CI
+build build-nodocs: deploy-vm
+endif
