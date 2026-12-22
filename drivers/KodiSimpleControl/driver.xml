@@ -18,16 +18,359 @@
     <category>Audio/Video</category>
   </categories>
 
+  <capabilities>
+    <navigator_display_option proxybindingid="5001">
+      <display_icons>
+        <Icon width="70" height="70">controller://driver/KodiSimpleControl/icons/device/device_70.png</Icon>
+        <Icon width="90" height="90">controller://driver/KodiSimpleControl/icons/device/device_90.png</Icon>
+        <Icon width="300" height="300">controller://driver/KodiSimpleControl/icons/device/device_300.png</Icon>
+      </display_icons>
+    </navigator_display_option>
+    <navigator_display_option proxybindingid="5003">
+      <display_icons>
+        <Icon width="70" height="70">controller://driver/KodiSimpleControl/icons/device/device_70.png</Icon>
+        <Icon width="90" height="90">controller://driver/KodiSimpleControl/icons/device/device_90.png</Icon>
+        <Icon width="140" height="140">controller://driver/KodiSimpleControl/icons/device/device_140.png</Icon>
+        <Icon width="300" height="300">controller://driver/KodiSimpleControl/icons/device/device_300.png</Icon>
+        <Icon width="512" height="512">controller://driver/KodiSimpleControl/icons/device/device_512.png</Icon>
+      </display_icons>
+    </navigator_display_option>
+    <hide_in_list_nav proxybindingid="5002">False</hide_in_list_nav>
+    <hide_in_media proxybindingid="5002">True</hide_in_media>
+    <has_discrete_input_select proxybindingid="5002">True</has_discrete_input_select>
+    <has_feedback proxybindingid="5002">True</has_feedback>
+    <media_type proxybindingid="5002">2</media_type>
+    <can_select proxybindingid="5002">True</can_select>
+    <ui_selects_device proxybindingid="5002">False</ui_selects_device>
+    <digital_audio_support>False</digital_audio_support>
+    <has_discrete_volume_control>False</has_discrete_volume_control>
+    <has_up_down_volume_control>False</has_up_down_volume_control>
+    <has_discrete_mute_control>False</has_discrete_mute_control>
+    <can_scan_media>False</can_scan_media>
+    <ui_selects_device>True</ui_selects_device>
+    <hide_in_media>False</hide_in_media>
+    <list_no_autoselect>False</list_no_autoselect>
+    <media_type>2</media_type>
+    <UI xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" proxybindingid="5001">
+      <DeviceIcon>device</DeviceIcon>
+      <BrandingIcon>device</BrandingIcon>
+      <Icons>
+        <IconGroup id="device">
+            <Icon width="20" height="20">controller://driver/KodiSimpleControl/icons/device/device_20.png</Icon>
+            <Icon width="30" height="30">controller://driver/KodiSimpleControl/icons/device/device_30.png</Icon>
+            <Icon width="40" height="40">controller://driver/KodiSimpleControl/icons/device/device_40.png</Icon>
+            <Icon width="50" height="50">controller://driver/KodiSimpleControl/icons/device/device_50.png</Icon>
+            <Icon width="60" height="60">controller://driver/KodiSimpleControl/icons/device/device_60.png</Icon>
+            <Icon width="70" height="70">controller://driver/KodiSimpleControl/icons/device/device_70.png</Icon>
+            <Icon width="80" height="80">controller://driver/KodiSimpleControl/icons/device/device_80.png</Icon>
+            <Icon width="90" height="90">controller://driver/KodiSimpleControl/icons/device/device_90.png</Icon>
+            <Icon width="100" height="100">controller://driver/KodiSimpleControl/icons/device/device_100.png</Icon>
+            <Icon width="110" height="110">controller://driver/KodiSimpleControl/icons/device/device_110.png</Icon>
+            <Icon width="120" height="120">controller://driver/KodiSimpleControl/icons/device/device_120.png</Icon>
+            <Icon width="130" height="130">controller://driver/KodiSimpleControl/icons/device/device_130.png</Icon>
+            <Icon width="140" height="140">controller://driver/KodiSimpleControl/icons/device/device_140.png</Icon>
+            <Icon width="150" height="150">controller://driver/KodiSimpleControl/icons/device/device_150.png</Icon>
+            <Icon width="300" height="300">controller://driver/KodiSimpleControl/icons/device/device_300.png</Icon>
+            <Icon width="400" height="400">controller://driver/KodiSimpleControl/icons/device/device_400.png</Icon>
+        </IconGroup>
+      </Icons>
+      <Tabs>
+        <Tab>
+          <Id>Plex</Id>
+          <Name>Plex</Name>
+          <IconId>device</IconId>
+          <ScreenId>PlexScreen</ScreenId>
+        </Tab>
+      </Tabs>
+      <Screens>
+        <Screen xsi:type="ListScreenType">
+          <Id>PlexScreen</Id>
+          <DataCommand>
+            <Name>Browse</Name>
+            <Type>PROTOCOL</Type>
+            <Params>
+              <Param>
+                <Name>screenId</Name>
+                <Type>SYSTEM</Type>
+                <Value>screenId</Value>
+              </Param>
+              <Param>
+                <Name>tabId</Name>
+                <Type>SYSTEM</Type>
+                <Value>tabId</Value>
+              </Param>
+              <Param>
+                <Name>id</Name>
+                <Type>FIRST_SELECTED</Type>
+                <Value>id</Value>
+              </Param>
+            </Params>
+          </DataCommand>
+          <RequiresRefresh>true</RequiresRefresh>
+          <PaginationStyle>NONE</PaginationStyle>
+          <List>
+            <ItemDefaultActionProperty>default_action</ItemDefaultActionProperty>
+            <ItemActionIdsProperty>actions_list</ItemActionIdsProperty>
+            <TitleProperty>title</TitleProperty>
+            <SubTitleProperty>subtitle</SubTitleProperty>
+            <ImageProperty>image_list</ImageProperty>
+            <IsHeader>
+              <Property>isHeader</Property>
+              <ValidValues>
+                <Value>true</Value>
+              </ValidValues>
+            </IsHeader>
+          </List>
+        </Screen>
+      </Screens>
+      <Actions>
+        <Action>
+          <Id>OpenPlex</Id>
+          <Name>Open</Name>
+          <Command>
+            <Name>OpenPlex</Name>
+            <Type>PROTOCOL</Type>
+            <Params>
+              <Param>
+                <Name>screenId</Name>
+                <Type>SYSTEM</Type>
+                <Value>screenId</Value>
+              </Param>
+              <Param>
+                <Name>tabId</Name>
+                <Type>SYSTEM</Type>
+                <Value>tabId</Value>
+              </Param>
+              <Param>
+                <Name>id</Name>
+                <Type>FIRST_SELECTED</Type>
+                <Value>id</Value>
+              </Param>
+            </Params>
+          </Command>
+        </Action>
+      </Actions>
+      <NowPlaying>
+        <ActionIds/>
+        <List>
+          <TitleProperty>title</TitleProperty>
+          <SubTitleProperty>subtitle</SubTitleProperty>
+          <ImageProperty>image_list</ImageProperty>
+          <LengthProperty>duration</LengthProperty>
+          <IsHeader>
+            <Property>isHeader</Property>
+            <ValidValues>
+              <Value>true</Value>
+            </ValidValues>
+          </IsHeader>
+        </List>
+      </NowPlaying>
+      <Dashboard>
+        <Transport>
+          <Id>Play</Id>
+          <ButtonType>PLAY</ButtonType>
+          <ReleaseCommand>
+            <Name>PLAY</Name>
+            <Type>PROTOCOL</Type>
+          </ReleaseCommand>
+        </Transport>
+        <Transport>
+          <Id>Pause</Id>
+          <ButtonType>PAUSE</ButtonType>
+          <ReleaseCommand>
+            <Name>PAUSE</Name>
+            <Type>PROTOCOL</Type>
+          </ReleaseCommand>
+        </Transport>
+        <Transport>
+          <Id>SkipRev</Id>
+          <ButtonType>SKIP_REV</ButtonType>
+          <ReleaseCommand>
+            <Name>SKIP_REV</Name>
+            <Type>PROTOCOL</Type>
+          </ReleaseCommand>
+        </Transport>
+        <Transport>
+          <Id>SkipFwd</Id>
+          <ButtonType>SKIP_FWD</ButtonType>
+          <ReleaseCommand>
+            <Name>SKIP_FWD</Name>
+            <Type>PROTOCOL</Type>
+          </ReleaseCommand>
+        </Transport>
+      </Dashboard>
+    </UI>
+  </capabilities>
+
   <proxies>
-    <proxy>media_player</proxy>
+    <proxy proxybindingid="5001" name="Kodi" primary="True" image_source="c4z" large_image="icons/device_lg.png" small_image="icons/device_sm.png">media_service</proxy>
+    <proxy proxybindingid="5002" name="Kodi Output" image_source="c4z" large_image="icons/device_lg.png" small_image="icons/device_sm.png">avswitch</proxy>
+    <proxy proxybindingid="5003" name="Kodi" image_source="c4z" large_image="icons/device_lg.png" small_image="icons/device_sm.png">media_player</proxy>
   </proxies>
 
   <connections>
     <connection>
       <id>5001</id>
+      <facing>6</facing>
+      <connectionname>Kodi</connectionname>
       <type>2</type>
-      <connectionname>Media Player</connectionname>
       <consumer>False</consumer>
+      <audiosource>False</audiosource>
+      <videosource>False</videosource>
+      <linelevel>False</linelevel>
+      <classes>
+        <class>
+          <classname>MediaService</classname>
+        </class>
+      </classes>
+    </connection>
+    <connection>
+      <id>5002</id>
+      <facing>6</facing>
+      <connectionname>AVSWITCH</connectionname>
+      <type>2</type>
+      <consumer>False</consumer>
+      <audiosource>False</audiosource>
+      <videosource>False</videosource>
+      <linelevel>True</linelevel>
+      <classes>
+        <class>
+          <classname>AVSWITCH</classname>
+        </class>
+      </classes>
+    </connection>
+    <connection proxybindingid="5001">
+      <id>2002</id>
+      <facing>6</facing>
+      <connectionname>Kodi Video to Output</connectionname>
+      <type>5</type>
+      <consumer>False</consumer>
+      <audiosource>False</audiosource>
+      <videosource>True</videosource>
+      <linelevel>True</linelevel>
+      <hidden>True</hidden>
+      <idautobind>57002</idautobind>
+      <classes>
+        <class>
+          <classname>HDMI</classname>
+          <autobind>True</autobind>
+        </class>
+      </classes>
+    </connection>
+    <connection proxybindingid="5002">
+      <id>1002</id>
+      <facing>6</facing>
+      <connectionname>Output Video from Kodi</connectionname>
+      <type>5</type>
+      <consumer>True</consumer>
+      <audiosource>False</audiosource>
+      <videosource>False</videosource>
+      <linelevel>True</linelevel>
+      <hidden>True</hidden>
+      <idautobind>57002</idautobind>
+      <classes>
+        <class>
+          <classname>HDMI</classname>
+          <autobind>True</autobind>
+        </class>
+      </classes>
+    </connection>
+    <connection proxybindingid="5001">
+      <id>4002</id>
+      <facing>6</facing>
+      <connectionname>Kodi Audio to Output</connectionname>
+      <type>6</type>
+      <consumer>False</consumer>
+      <audiosource>True</audiosource>
+      <videosource>False</videosource>
+      <linelevel>True</linelevel>
+      <hidden>True</hidden>
+      <idautobind>57004</idautobind>
+      <classes>
+        <class>
+          <classname>HDMI</classname>
+          <autobind>True</autobind>
+        </class>
+        <class>
+          <classname>DIGITAL_OPTICAL</classname>
+          <autobind>True</autobind>
+        </class>
+        <class>
+          <classname>STEREO</classname>
+          <autobind>True</autobind>
+        </class>
+      </classes>
+    </connection>
+    <connection proxybindingid="5002">
+      <id>3002</id>
+      <facing>6</facing>
+      <connectionname>Output Audio from Kodi</connectionname>
+      <type>6</type>
+      <consumer>True</consumer>
+      <audiosource>False</audiosource>
+      <videosource>False</videosource>
+      <linelevel>True</linelevel>
+      <hidden>True</hidden>
+      <idautobind>57004</idautobind>
+      <classes>
+        <class>
+          <classname>HDMI</classname>
+          <autobind>True</autobind>
+        </class>
+        <class>
+          <classname>DIGITAL_OPTICAL</classname>
+          <autobind>True</autobind>
+        </class>
+        <class>
+          <classname>STEREO</classname>
+          <autobind>True</autobind>
+        </class>
+      </classes>
+    </connection>
+    <connection proxybindingid="5002">
+      <id>2000</id>
+      <facing>6</facing>
+      <connectionname>HDMI Out</connectionname>
+      <type>5</type>
+      <consumer>False</consumer>
+      <audiosource>False</audiosource>
+      <videosource>True</videosource>
+      <linelevel>True</linelevel>
+      <classes>
+        <class>
+          <classname>HDMI</classname>
+        </class>
+      </classes>
+    </connection>
+    <connection proxybindingid="5002">
+      <id>4000</id>
+      <facing>6</facing>
+      <connectionname>Audio Out</connectionname>
+      <type>6</type>
+      <consumer>False</consumer>
+      <audiosource>True</audiosource>
+      <videosource>False</videosource>
+      <linelevel>True</linelevel>
+      <classes>
+        <class>
+          <classname>HDMI</classname>
+        </class>
+        <class>
+          <classname>DIGITAL_OPTICAL</classname>
+        </class>
+        <class>
+          <classname>STEREO</classname>
+        </class>
+      </classes>
+    </connection>
+    <connection>
+      <id>5003</id>
+      <facing>6</facing>
+      <connectionname>Kodi Tile</connectionname>
+      <type>2</type>
+      <consumer>False</consumer>
+      <audiosource>False</audiosource>
+      <videosource>False</videosource>
       <linelevel>False</linelevel>
       <classes>
         <class>
@@ -35,16 +378,91 @@
         </class>
       </classes>
     </connection>
-
-    <connection>
-      <id>2000</id>
+    <connection proxybindingid="5003">
+      <id>2003</id>
+      <facing>6</facing>
+      <connectionname>Tile Video to Output</connectionname>
       <type>5</type>
-      <connectionname>HDMI</connectionname>
       <consumer>False</consumer>
+      <audiosource>False</audiosource>
+      <videosource>True</videosource>
       <linelevel>True</linelevel>
+      <hidden>True</hidden>
+      <idautobind>57003</idautobind>
       <classes>
         <class>
           <classname>HDMI</classname>
+          <autobind>True</autobind>
+        </class>
+      </classes>
+    </connection>
+    <connection proxybindingid="5002">
+      <id>1003</id>
+      <facing>6</facing>
+      <connectionname>Output Video from Tile</connectionname>
+      <type>5</type>
+      <consumer>True</consumer>
+      <audiosource>False</audiosource>
+      <videosource>False</videosource>
+      <linelevel>True</linelevel>
+      <hidden>True</hidden>
+      <idautobind>57003</idautobind>
+      <classes>
+        <class>
+          <classname>HDMI</classname>
+          <autobind>True</autobind>
+        </class>
+      </classes>
+    </connection>
+    <connection proxybindingid="5003">
+      <id>4003</id>
+      <facing>6</facing>
+      <connectionname>Tile Audio to Output</connectionname>
+      <type>6</type>
+      <consumer>False</consumer>
+      <audiosource>True</audiosource>
+      <videosource>False</videosource>
+      <linelevel>True</linelevel>
+      <hidden>True</hidden>
+      <idautobind>57005</idautobind>
+      <classes>
+        <class>
+          <classname>HDMI</classname>
+          <autobind>True</autobind>
+        </class>
+        <class>
+          <classname>DIGITAL_OPTICAL</classname>
+          <autobind>True</autobind>
+        </class>
+        <class>
+          <classname>STEREO</classname>
+          <autobind>True</autobind>
+        </class>
+      </classes>
+    </connection>
+    <connection proxybindingid="5002">
+      <id>3003</id>
+      <facing>6</facing>
+      <connectionname>Output Audio from Tile</connectionname>
+      <type>6</type>
+      <consumer>True</consumer>
+      <audiosource>False</audiosource>
+      <videosource>False</videosource>
+      <linelevel>True</linelevel>
+      <hidden>True</hidden>
+      <idautobind>57005</idautobind>
+      <classes>
+        <class>
+          <classname>HDMI</classname>
+          <autobind>True</autobind>
+        </class>
+        <class>
+          <classname>DIGITAL_OPTICAL</classname>
+          <autobind>True</autobind>
+        </class>
+        <class>
+          <classname>STEREO</classname>
+          <autobind>True</autobind>
         </class>
       </classes>
     </connection>

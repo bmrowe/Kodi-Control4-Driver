@@ -292,7 +292,7 @@ function Commands.createHandlers(context)
     executeProgramButton("Program D Button (Blue)")
   end
 
-  return handlers
+  return handlers, { launchPm4k = launchPm4kIfIdle }
 end
 
 return Commands

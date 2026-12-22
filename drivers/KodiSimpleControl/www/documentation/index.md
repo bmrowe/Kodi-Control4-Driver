@@ -11,6 +11,18 @@ real-time playback control and status monitoring.
 - Instant notification of playback events (no polling required)
 - Automatic reconnection if connection is lost
 
+### Now Playing on Halo, Touchscreens and the App
+
+- Title and artwork for what is on screen: the show, season and episode for TV,
+  the year for a movie
+- Skip, play and pause buttons that follow what Kodi is doing
+- Clears when playback stops
+- One pick in Watch switches the room to Kodi, and can launch the PM4K add-on
+  (see **Startup Action on ON**)
+- Halo goes straight to Now Playing after that pick
+- The driver lists one device in Watch and hides its media service and output
+  switch
+
 ### Playback Control
 
 - Play, Pause, Stop
@@ -65,6 +77,22 @@ Map Red, Green, Yellow, and Blue buttons to various Kodi functions:
    - Configure driver properties (right-click → **Properties**)
 1. Set the **IP Address** of your Kodi device
 
+## Upgrading from v2.8 or Earlier
+
+This version changes the device from a media player to a media service, which is
+what lets Navigators show a title and artwork. Control4 replaces the device when
+it updates, so its connections and programming need checking.
+
+1. Back up the project in Composer.
+1. In **Connections**, note which input Kodi's HDMI goes to, then disconnect it.
+1. Update the driver, and restart Director when asked.
+1. Connect **HDMI Out** on **Kodi Output** to the same input.
+1. Rename **Kodi** if you used another name. Check that it is in the room's
+   **Watch** list, and that programming that used the old device still works.
+1. Refresh Navigators.
+
+To go back, put the old driver file back and restore the backup.
+
 ## Configuration
 
 ### Driver Properties
@@ -75,6 +103,8 @@ Map Red, Green, Yellow, and Blue buttons to various Kodi functions:
 | **Startup Action on ON**  | Action on `ON` command (`Kodi Home` or `Launch PM4K (script.plexmod)`)               | Kodi Home    |
 | **Skip Interval**         | Seconds to skip forward/backward                                                     | 30           |
 | **Playback Directionals** | Navigation mode during playback                                                      | PM4K         |
+| **Auto Room On**          | Select Kodi in the driver's own room when a video starts                             | OFF          |
+| **Auto Room Off**         | Turn that room off when the video stops, if it is still on Kodi                      | OFF          |
 | **Program Buttons**       | Actions for Red/Green/Yellow/Blue buttons                                            | No Operation |
 | **Log Mode**              | Where logs go: Off, Print (Lua Output), Log, or both. Turns itself off after 3 hours | Off          |
 | **Log Level**             | How much to log; **4 - Debug** shows commands and notifications                      | 3 - Info     |
@@ -95,8 +125,9 @@ Ensure JSON-RPC is enabled (default):
 
 ## Connections
 
-In Composer Pro's **Connections** view, connect the driver's **Media Player**
-proxy (binding 5001) to your room's audio/video endpoints.
+In Composer Pro's **Connections** view, connect **HDMI Out** on **Kodi Output**
+to the TV or receiver input that Kodi is plugged into. **Kodi Output** only
+carries that connection; the driver hides it in every room.
 
 ## Troubleshooting
 
@@ -118,6 +149,12 @@ proxy (binding 5001) to your room's audio/video endpoints.
 
 - Media info only populates during active video playback
 - Some add-ons may not provide all metadata
+
+### The title shows, but only the driver's icon for artwork
+
+- Artwork comes from Kodi's web server. In Kodi, turn on **Allow remote control
+  via HTTP**, with no password and no SSL
+- Artwork only loads on the home network, not in the app away from home
 
 ### Navigation doesn't work correctly during playback
 

@@ -1,3 +1,5 @@
+local NowPlaying = require("kodi.now_playing")
+
 local Notifications = {}
 
 -- Kodi reports one player per active stream. Video wins outright; audio only
@@ -26,13 +28,20 @@ function Notifications.create(context)
   local logDebug = assert(context.logDebug, "logDebug is required")
   local autoRoom = assert(context.autoRoom, "autoRoom is required")
   local avDetails = assert(context.avDetails, "avDetails is required")
+  local nowPlaying = assert(context.nowPlaying, "nowPlaying is required")
 
   local handlers = {}
 
+  local function setPlayerState(playerState)
+    updateProperty("Player State", playerState)
+    nowPlaying:setPlaying(playerState ~= "Paused" and playerState ~= "Stopped")
+  end
+
   local function setStoppedProperties()
-    updateProperty("Player State", "Stopped")
+    setPlayerState("Stopped")
     updateProperty("Media Type", "-")
     avDetails:resetProperties()
+    nowPlaying:clear()
   end
 
   local function playerStateForSpeed(speed)
@@ -63,10 +72,11 @@ function Notifications.create(context)
       if state.playbackType ~= "video" then
         return
       end
-      updateProperty("Player State", playerStateForSpeed(result.speed))
+      setPlayerState(playerStateForSpeed(result.speed))
     end)
 
-    kodiRpc:sendRequest("Player.GetItem", { playerid = playerId }, function(result, err)
+    local itemParams = string.format('{"playerid":%d,"properties":%s}', playerId, NowPlaying.ITEM_PROPERTIES)
+    kodiRpc:sendRawParamsRequest("Player.GetItem", itemParams, function(result, err)
       if err or type(result) ~= "table" or type(result.item) ~= "table" then
         return
       end
@@ -76,6 +86,7 @@ function Notifications.create(context)
       if result.item.type and result.item.type ~= "" then
         updateProperty("Media Type", result.item.type)
       end
+      nowPlaying:setItem(result.item)
     end)
   end
 
@@ -111,7 +122,7 @@ function Notifications.create(context)
         return
       end
 
-      updateProperty("Player State", "Playing")
+      setPlayerState("Playing")
 
       if data and data.item and data.item.type then
         updateProperty("Media Type", data.item.type)
@@ -129,7 +140,7 @@ function Notifications.create(context)
 
     refreshPlaybackState(function(pType)
       if pType == "video" then
-        updateProperty("Player State", "Paused")
+        setPlayerState("Paused")
       end
     end)
   end
@@ -139,7 +150,7 @@ function Notifications.create(context)
 
     refreshPlaybackState(function(pType)
       if pType == "video" then
-        updateProperty("Player State", "Playing")
+        setPlayerState("Playing")
       end
     end)
   end
@@ -151,6 +162,9 @@ function Notifications.create(context)
 
     refreshPlaybackState(function(pType)
       -- Only consider "stop" as end-of-session when VIDEO playback ended.
+      if pType ~= "video" then
+        nowPlaying:clear()
+      end
       if wasInVideo and pType ~= "video" then
         avDetails:clear()
         setStoppedProperties()
@@ -173,11 +187,11 @@ function Notifications.create(context)
 
     if data and data.player and data.player.speed ~= nil then
       if data.player.speed == 0 then
-        updateProperty("Player State", "Paused")
+        setPlayerState("Paused")
       elseif data.player.speed == 1 then
-        updateProperty("Player State", "Playing")
+        setPlayerState("Playing")
       else
-        updateProperty("Player State", "Fast Forward/Rewind")
+        setPlayerState("Fast Forward/Rewind")
       end
     end
   end

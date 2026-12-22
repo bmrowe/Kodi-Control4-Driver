@@ -165,7 +165,9 @@ T.eq("program button", sent[2].params.action, "osd")
 sentToProxy = {}
 ReceivedFromProxy(5001, "ON", {})
 T.eq("home", sent[3].method, "Input.Home")
-T.eq("auto room on", sentToProxy[1] and sentToProxy[1].command, "ON")
+for _, p in ipairs(sentToProxy) do
+  T.neq("no media_player ON notification", p.command, "ON")
+end
 
 T.section("A Kodi notification arriving as a frame drives the properties")
 sent = {}

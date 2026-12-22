@@ -30,6 +30,7 @@ local function setup(onEnabled, offEnabled)
     self.reset = self.reset + 1
   end
   local state = {}
+  local nowPlaying = fakes.nowPlaying()
   local n = Notifications.create({
     state = state,
     kodiRpc = rpc,
@@ -37,8 +38,9 @@ local function setup(onEnabled, offEnabled)
     logDebug = function() end,
     autoRoom = room,
     avDetails = av,
+    nowPlaying = nowPlaying,
   })
-  return n, rpc, props, room, av, state
+  return n, rpc, props, room, av, state, nowPlaying
 end
 
 T.section("OnPlay of a video sets Playing and turns the room on once")
@@ -132,6 +134,30 @@ do
   rpc2:answer("Player.GetActivePlayers", {})
   T.eq("idle shows Stopped", props2["Player State"], "Stopped")
   T.eq("details reset", av2.reset, 1)
+end
+
+T.section("Now Playing follows the video, and only the video")
+do
+  local n, rpc, _, _, _, _, np = setup(false, false)
+  n.handlers["Player.OnAVStart"]({})
+  rpc:answer("Player.GetActivePlayers", { { playerid = 0, type = "audio" } })
+  T.eq("PM4K theme music asks for nothing", rpc:pending("Player.GetItem"), 0)
+  n.handlers["Player.OnAVStart"]({})
+  rpc:answer("Player.GetActivePlayers", VIDEO)
+  rpc:answer("Player.GetProperties", { speed = 1 })
+  rpc:answer("Player.GetItem", { item = { type = "movie", title = "A Movie" } })
+  T.eq("item handed over", np.item and np.item.title, "A Movie")
+  T.eq("playing", np.playing, true)
+  n.handlers["Player.OnPause"]({})
+  rpc:answer("Player.GetActivePlayers", VIDEO)
+  T.eq("paused", np.playing, false)
+  T.eq("but still shown", np.item ~= nil, true)
+  n.handlers["Player.OnStop"]({})
+  rpc:answer("Player.GetActivePlayers", nil, "timeout")
+  T.eq("an unanswered stop clears nothing", np.item ~= nil, true)
+  n.handlers["Player.OnStop"]({})
+  rpc:answer("Player.GetActivePlayers", {})
+  T.eq("cleared on stop", np.item, nil)
 end
 
 T.finish()

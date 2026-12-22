@@ -86,7 +86,8 @@ jobs:
       - name: Build
         run: make build
         env:
-          REQUIRE_SECRETS: ${{ github.ref_type == 'tag' && '1' || '' }}
+          # REQUIRE_SECRETS stays off: only DriverCentral builds use these, and this
+          # project never ships one, so a tag build must not fail without them.
           SUPPORT_CODE_SECRET: ${{ secrets.SUPPORT_CODE_SECRET }}
           SUPPORT_PHONE: ${{ secrets.SUPPORT_PHONE }}
           SUPPORT_EMAIL: ${{ secrets.SUPPORT_EMAIL }}

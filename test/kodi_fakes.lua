@@ -81,4 +81,19 @@ function M.autoRoom(onEnabled, offEnabled)
   return room
 end
 
+--- Records what notifications tell Now Playing.
+function M.nowPlaying()
+  local np = { playing = false }
+  function np:setItem(item)
+    self.item = item
+  end
+  function np:setPlaying(playing)
+    self.playing = playing
+  end
+  function np:clear()
+    self.item, self.playing = nil, false
+  end
+  return np
+end
+
 return M

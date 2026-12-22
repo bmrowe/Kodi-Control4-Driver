@@ -4,14 +4,17 @@ require("drivers-common-public.global.lib")
 require("drivers-common-public.global.timer")
 
 local log = require("lib.logging")
+local bindings = require("lib.bindings")
 local WebSocket = require("drivers-common-public.module.websocket")
 
 local KodiRpc = require("kodi.rpc")
 local AvDetails = require("kodi.av_details")
 local Notifications = require("kodi.notifications")
 local Commands = require("kodi.commands")
+local Artwork = require("kodi.artwork")
+local NowPlaying = require("kodi.now_playing")
+local MediaService = require("kodi.media_service")
 
-local MEDIA_PLAYER_BINDING_ID = 5001
 local KODI_WEBSOCKET_PORT = 9090
 local DEFAULT_SKIP_INTERVAL_SECONDS = 30
 
@@ -32,6 +35,15 @@ local RECONNECT_DELAY_MS = 5000
 
 local JSONRPC_CALLBACK_TIMEOUT_MS = 10000
 local AV_DETAILS_DEBOUNCE_MS = 500
+
+-- One pick in Watch can arrive as DEVICE_SELECTED, SELECT_SOURCE, SET_INPUT and ON.
+local SELECTION_QUIET_MS = 10000
+-- One pick on Halo asks for the menu twice; the room's variable lags behind the first.
+local BROWSE_QUIET_MS = 3000
+-- How long Kodi can be away before Now Playing is cleared; reconnects take 5-8 s.
+local OFFLINE_CLEAR_MS = 30000
+-- The proxies may not exist yet when the driver first starts.
+local PROXY_SETUP_DELAYS_MS = { 3000, 15000 }
 
 assert(RECONNECT_DELAY_MS > WEBSOCKET_TEARDOWN_MS, "reconnect must outlast socket teardown")
 assert(
@@ -83,11 +95,16 @@ local state = {
   wsConnected = false,
 
   reconnectTimerId = nil,
+  offlineTimerId = nil, -- clears Now Playing when Kodi stays away
   playbackType = nil, -- "video" | "audio" | nil
   playerId = nil, -- Kodi playerid of the active player, or nil
+
+  browsedAt = {}, -- room id -> when it last asked for the menu, in C4:GetTime() ms
+  selectedAt = nil, -- when a room last picked Kodi, in C4:GetTime() ms
 }
 
 -- Forward declarations
+local mediaService
 local connectKodiWebSocket
 local commandHandlers
 
@@ -128,10 +145,13 @@ local autoRoom = {
   isOnEnabled = isAutoRoomOnEnabled,
   isOffEnabled = isAutoRoomOffEnabled,
   sendOn = function()
-    C4:SendToProxy(MEDIA_PLAYER_BINDING_ID, "ON", {})
+    -- A room that has just picked Kodi is already on its way here.
+    if not state.selectedAt or C4:GetTime() - state.selectedAt > SELECTION_QUIET_MS then
+      mediaService:selectInRoom(C4:RoomGetId(), "Auto Room On")
+    end
   end,
   sendOff = function()
-    C4:SendToProxy(MEDIA_PLAYER_BINDING_ID, "OFF", {})
+    mediaService:turnRoomOff(C4:RoomGetId())
   end,
 }
 
@@ -199,7 +219,7 @@ end
 -- Connection
 -------------------------------------------------------------------------------
 
-local kodiRpc
+local kodiRpc, nowPlaying
 
 local function disconnectWebSocket(reason)
   if reason then
@@ -210,6 +230,12 @@ local function disconnectWebSocket(reason)
 
   setWsStatus(false, false)
   state.reconnectTimerId = cancelTimer(state.reconnectTimerId)
+  -- Every failed reconnect comes through here too; only the first starts the clock.
+  if not state.isShuttingDown and not state.offlineTimerId then
+    state.offlineTimerId = setTimer(OFFLINE_CLEAR_MS, function()
+      nowPlaying:clear()
+    end)
+  end
 
   if state.webSocket then
     -- delete() closes the socket, drops the library's URL cache entry, and
@@ -302,6 +328,34 @@ kodiRpc = KodiRpc:new({
   end,
 })
 
+local artwork = Artwork:new({
+  kodiRpc = kodiRpc,
+  getHost = function()
+    return Properties["IP Address"]
+  end,
+  setTimer = setTimer,
+  cancelTimer = cancelTimer,
+  logInfo = logInfo,
+  logDebug = logDebug,
+})
+
+nowPlaying = NowPlaying:new({
+  artwork = artwork,
+  onChange = function()
+    mediaService:publish()
+  end,
+})
+
+local roomSelected
+mediaService = MediaService:new({
+  nowPlaying = nowPlaying,
+  logInfo = logInfo,
+  logDebug = logDebug,
+  onTilePicked = function()
+    roomSelected("Tile", {})
+  end,
+})
+
 local avDetails = AvDetails:new({
   kodiRpc = kodiRpc,
   updateProperty = updateProperty,
@@ -318,10 +372,12 @@ local notifications = Notifications.create({
   logDebug = logDebug,
   autoRoom = autoRoom,
   avDetails = avDetails,
+  nowPlaying = nowPlaying,
 })
 local notificationHandlers = notifications.handlers
 
-commandHandlers = Commands.createHandlers({
+local commandActions
+commandHandlers, commandActions = Commands.createHandlers({
   state = state,
   kodiRpc = kodiRpc,
   getSkipIntervalSeconds = getSkipIntervalSeconds,
@@ -342,7 +398,8 @@ local function handleKodiNotification(method, data)
 end
 
 local function processWebSocketMessage(_, rawData)
-  log:trace("Message received: %s", rawData)
+  -- Never log the message itself: PM4K's artwork addresses hold the Plex token.
+  log:trace("Message received: %d bytes", #rawData)
 
   local ok, response = pcall(function()
     return C4:JsonDecode(rawData)
@@ -421,6 +478,10 @@ connectKodiWebSocket = function()
     setWsStatus(true, false)
     UpdateProperty("Driver Status", "Connected")
     state.reconnectTimerId = cancelTimer(state.reconnectTimerId)
+    state.offlineTimerId = cancelTimer(state.offlineTimerId)
+    artwork:readWebServer(function()
+      nowPlaying:findArtwork()
+    end)
     notifications.resyncPlaybackState()
   end)
 
@@ -459,6 +520,7 @@ function OnDriverInit()
   log:setLogLevel(Properties["Log Level"])
   log:setLogMode(Properties["Log Mode"])
   log:trace("OnDriverInit()")
+  bindings:restoreBindings()
 end
 
 function OnDriverLateInit()
@@ -478,6 +540,19 @@ function OnDriverLateInit()
   state.initialized = true
 
   UpdateProperty("Driver Status", "Running")
+  mediaService:watchRooms()
+  local linked = mediaService:linkSwitch()
+  for i, delay in ipairs(PROXY_SETUP_DELAYS_MS) do
+    SetTimer("KodiProxySetup" .. i, delay, function()
+      linked = mediaService:linkSwitch()
+      if not linked and i == #PROXY_SETUP_DELAYS_MS then
+        log:error("Cannot connect Kodi and its tile to the output switch: a proxy is missing")
+      end
+      mediaService:showOnlyTile()
+      mediaService:publish(true)
+    end)
+  end
+  mediaService:publish(true)
   releaseOwnWebSocketBinding()
   connectKodiWebSocket()
 end
@@ -486,6 +561,7 @@ function OnDriverDestroyed()
   log:trace("OnDriverDestroyed()")
   state.isShuttingDown = true
   state.reconnectTimerId = cancelTimer(state.reconnectTimerId)
+  state.offlineTimerId = cancelTimer(state.offlineTimerId)
   avDetails:clear()
   disconnectWebSocket("driver_destroyed")
   -- delete() hands the binding back on its own timer, so there is nothing left
@@ -521,7 +597,7 @@ function OPC.Log_Level(propertyValue)
   local verbose = log:getLogLevel() >= 6 and log:isPrintEnabled()
   DEBUGPRINT = verbose
   DEBUG_TIMER = verbose
-  DEBUG_WEBSOCKET = verbose
+  -- DEBUG_WEBSOCKET stays off: it prints whole messages, and those hold the Plex token.
 end
 
 function OPC.Playback_Directionals()
@@ -540,11 +616,108 @@ end
 -- Proxy commands and actions
 -------------------------------------------------------------------------------
 
-RFP[MEDIA_PLAYER_BINDING_ID] = function(_, strCommand, tParams)
-  local handler = commandHandlers[strCommand]
+--- A remote key or transport button, from either proxy.
+local function remoteCommand(command, params)
+  -- Navigators end a hold with END_, the remotes with STOP_.
+  command = tostring(command or ""):gsub("^END_", "STOP_")
+  local handler = commandHandlers[command]
   if handler then
-    logDebug("Command: " .. strCommand)
-    handler(tParams)
+    logDebug("Command: " .. command)
+    handler(params)
+  end
+  return handler ~= nil
+end
+
+--- A room picked Kodi: run the startup action once, however many ways it is announced.
+function roomSelected(command, params)
+  local now = C4:GetTime()
+  local repeated = state.selectedAt and now - state.selectedAt <= SELECTION_QUIET_MS
+  state.selectedAt = now
+  if repeated then
+    return
+  end
+  -- Only ON means the room was off. Picking Kodi again mid-movie must not leave the movie.
+  if command ~= "ON" and state.playbackType == "video" then
+    return
+  end
+  remoteCommand("ON", params)
+end
+
+local SELECTION = { ON = true, DEVICE_SELECTED = true, SELECT_SOURCE = true }
+
+--- A room opened Kodi's menu, which is all Halo sends when Kodi is picked in Watch.
+local function roomBrowsed(params)
+  local roomId, now = tonumber(params.ROOMID), C4:GetTime()
+  if not roomId or roomId == 0 then
+    return
+  end
+  local last = state.browsedAt[roomId]
+  state.browsedAt[roomId] = now
+  if last and now - last <= BROWSE_QUIET_MS then
+    return
+  end
+  roomSelected("Browse", params)
+  mediaService:selectInRoom(roomId, "picked in Watch")
+end
+
+--- handlers.lua parses the Navigator's ARGS into `args` and clears tParams.ARGS.
+RFP[MediaService.PROXY] = function(_, strCommand, tParams, args)
+  tParams = tParams or {}
+  if strCommand == "Browse" then
+    local launches = Properties["Startup Action on ON"] == "Launch PM4K (script.plexmod)"
+    mediaService:reply(tParams, mediaService:menu({ online = state.wsConnected, launches = launches }))
+    roomBrowsed(tParams)
+    return
+  end
+
+  mediaService:reply(tParams, strCommand == "OpenPlex" and MediaService.GO_TO_NOW_PLAYING or "")
+  if strCommand == "OpenPlex" then
+    -- The menu's items share this action; only Open Plex launches.
+    if (args or {}).id ~= "nowplaying" then
+      commandActions.launchPm4k()
+    end
+    -- The room's own ON must not run the startup action on top of this.
+    state.selectedAt = C4:GetTime()
+    mediaService:selectInRoom(tParams.ROOMID, "Open Plex")
+  elseif strCommand == "GetDashboard" then
+    mediaService:publishDashboard(tParams.NAVID, tParams.ROOMID)
+  elseif strCommand == "GetQueue" then
+    mediaService:publishQueue(tParams.NAVID, tParams.ROOMID)
+  elseif SELECTION[strCommand] then
+    roomSelected(strCommand, tParams)
+    mediaService:publish(true)
+  elseif strCommand == "OFF" then
+    state.selectedAt = nil
+  elseif not remoteCommand(strCommand, tParams) then
+    logDebug("Media service command not used: " .. strCommand)
+  end
+end
+
+--- The output switch: the path to the TV or receiver, and the remote's PASSTHROUGH keys.
+RFP[MediaService.SWITCH] = function(_, strCommand, tParams)
+  tParams = tParams or {}
+  if strCommand == "SET_INPUT" then
+    C4:SendToProxy(MediaService.SWITCH, "INPUT_OUTPUT_CHANGED", { INPUT = tParams.INPUT, OUTPUT = tParams.OUTPUT })
+    if tonumber(tParams.INPUT) == MediaService.SWITCH_INPUT then
+      roomSelected(strCommand, tParams)
+      mediaService:publish(true)
+    end
+  elseif strCommand == "PASSTHROUGH" then
+    remoteCommand(tParams.PASSTHROUGH_COMMAND, tParams)
+  elseif strCommand == "ON" then
+    roomSelected(strCommand, tParams)
+  elseif strCommand == "OFF" then
+    state.selectedAt = nil
+  else
+    remoteCommand(strCommand, tParams)
+  end
+end
+
+--- The tile holds a room only until the hand-over; keys pressed in between still work.
+--- Its ON and OFF do nothing here: the room variable announces the pick.
+RFP[MediaService.TILE] = function(_, strCommand, tParams)
+  if strCommand ~= "ON" and strCommand ~= "OFF" then
+    remoteCommand(strCommand, tParams or {})
   end
 end
 
